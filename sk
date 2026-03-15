@@ -1,0 +1,339 @@
+// --- Pre-loader Logic ---
+window.addEventListener('load', () => {
+    const preloader = document.getElementById('preloader');
+    const textContainer = document.querySelector('.loader-text-container');
+
+    // After letters appear (approx 1.5s), start pulsing effect
+    setTimeout(() => {
+        textContainer.classList.add('pulsing');
+    }, 1500);
+
+    // After 4 seconds total, fade out the preloader
+    setTimeout(() => {
+        preloader.classList.add('fade-out');
+        // Let the CSS transition finish (0.8s), then remove from DOM
+        setTimeout(() => {
+            preloader.style.display = 'none';
+            document.body.classList.remove('loading');
+        }, 800);
+    }, 4000);
+});
+
+// --- Countdown Timer ---
+const countDownDate = new Date("Mar 26, 2026 09:00:00").getTime();
+
+const countdownInterval = setInterval(function () {
+    const now = new Date().getTime();
+    const distance = countDownDate - now;
+
+    if (distance < 0) {
+        clearInterval(countdownInterval);
+        document.getElementById("days").innerHTML = "00";
+        document.getElementById("hours").innerHTML = "00";
+        document.getElementById("minutes").innerHTML = "00";
+        document.getElementById("seconds").innerHTML = "00";
+        return;
+    }
+
+    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+    document.getElementById("days").innerHTML = days < 10 ? "0" + days : days;
+    document.getElementById("hours").innerHTML = hours < 10 ? "0" + hours : hours;
+    document.getElementById("minutes").innerHTML = minutes < 10 ? "0" + minutes : minutes;
+    document.getElementById("seconds").innerHTML = seconds < 10 ? "0" + seconds : seconds;
+}, 1000);
+
+// --- Particle Background (Signal Waves / Circuit Dots) ---
+const canvas = document.getElementById("particleCanvas");
+const ctx = canvas.getContext("2d");
+
+let particlesArray = [];
+let w, h;
+
+function initCanvas() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+}
+
+window.addEventListener('resize', () => {
+    initCanvas();
+    initParticles();
+});
+
+class Particle {
+    constructor() {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.size = Math.random() * 2 + 1;
+        this.speedX = Math.random() * 1 - 0.5;
+        this.speedY = Math.random() * 1 - 0.5;
+        this.color = Math.random() > 0.5 ? '#00f0ff' : '#9d00ff';
+    }
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+
+        if (this.x > w || this.x < 0) this.speedX = -this.speedX;
+        if (this.y > h || this.y < 0) this.speedY = -this.speedY;
+    }
+    draw() {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = this.color;
+    }
+}
+
+function initParticles() {
+    particlesArray = [];
+    let numberOfParticles = (w * h) / 15000; // responsive amount
+    for (let i = 0; i < numberOfParticles; i++) {
+        particlesArray.push(new Particle());
+    }
+}
+
+function connectParticles() {
+    let maxDistance = 150;
+    for (let a = 0; a < particlesArray.length; a++) {
+        for (let b = a; b < particlesArray.length; b++) {
+            let dx = particlesArray[a].x - particlesArray[b].x;
+            let dy = particlesArray[a].y - particlesArray[b].y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < maxDistance) {
+                let opacity = 1 - (distance / maxDistance);
+                ctx.strokeStyle = `rgba(0, 240, 255, ${opacity * 0.2})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                ctx.stroke();
+            }
+        }
+    }
+}
+
+function animateParticles() {
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw grid background subtly
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+    ctx.lineWidth = 1;
+    let gridSize = 50;
+    for (let i = 0; i < w; i += gridSize) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+    }
+    for (let i = 0; i < h; i += gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+    }
+
+    for (let i = 0; i < particlesArray.length; i++) {
+        particlesArray[i].update();
+        particlesArray[i].draw();
+    }
+    connectParticles();
+    requestAnimationFrame(animateParticles);
+}
+
+initCanvas();
+initParticles();
+animateParticles();
+
+// --- Smooth Scroll Logic for Native Anchor Links ---
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        // Only prevent default if it has a valid target
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+            e.preventDefault();
+            targetElement.scrollIntoView({
+                behavior: 'smooth'
+            });
+
+            // Close mobile menu if open
+            if (window.innerWidth <= 768) {
+                mobileMenu.classList.remove('is-active');
+                navLinks.classList.remove('active');
+            }
+        }
+    });
+});
+
+// --- Mobile Navigation Toggle ---
+const mobileMenu = document.getElementById('mobile-menu');
+const navLinks = document.querySelector('.nav-links');
+
+mobileMenu.addEventListener('click', () => {
+    mobileMenu.classList.toggle('is-active');
+    navLinks.classList.toggle('active');
+});
+
+// --- Event Modals Logic ---
+const eventData = {
+    'paper-spark': {
+        title: 'Paper Spark',
+        content: `
+            <p><strong>Description:</strong> Paper Presentation Event</p>
+            <p><strong>Team Size:</strong> Maximum 3 members per team</p>
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Submit abstract (if required) before the event.</li>
+                <li>Presentation time: 8 minutes + 2 minutes Q&amp;A.</li>
+                <li><strong>Topics can include:</strong> Technology in Rural Healthcare, Women Empowerment Initiatives, Artificial Intelligence &amp; Society, Cybersecurity Challenges.</li>
+                <li>PPT format required. Bring soft copy in pen drive.</li>
+            </ul>
+            <h3>🔎 Judging Criteria</h3>
+            <ul>
+                <li>Technical Depth</li>
+                <li>Research Content</li>
+                <li>Clarity of Explanation</li>
+                <li>Q&amp;A Handling</li>
+            </ul>
+        `
+    },
+    'signal-sync': {
+        title: 'Signal Sync',
+        content: `
+            <p><strong>Description:</strong> Technical Fun Game</p>
+            <p><strong>Team Size:</strong> Maximum 3 members per team</p>
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Students will be asked to find the technical words, like sorting out the puzzles.</li>
+                <li>Two rounds will be held, participants are shortlisted from the First Round based on their performance and according to the judging criteria.</li>
+                <li>Use of mobile phones is strictly prohibited.</li>
+            </ul>
+            <h3>🔎 Judging Criteria</h3>
+            <ul>
+                <li>Logical Thinking</li>
+                <li>Team Coordination</li>
+                <li>Speed</li>
+            </ul>
+        `
+    },
+    'brainwave-pitch': {
+        title: 'Brainwave Pitch',
+        content: `
+            <p><strong>Description:</strong> Idea Presentation / Startup Pitch</p>
+            <p><strong>Team Size:</strong> Maximum 2 members per team</p>
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Each team will get 5–7 minutes to present their innovative idea.</li>
+                <li>Presentation must be in PPT format (Max 10 slides).</li>
+                <li><strong>Ideas should focus on:</strong> Societal impact, Technology innovation, Sustainability / Smart solutions.</li>
+                <li><strong>Include:</strong> Problem Statement, Proposed Solution, Working Model (if any), Future Scope.</li>
+                <li>Q&amp;A session: 2 minutes</li>
+            </ul>
+            <h3>🔎 Judging Criteria</h3>
+            <ul>
+                <li>Innovation &amp; Creativity</li>
+                <li>Technical Feasibility</li>
+                <li>Presentation Skills</li>
+                <li>Practical Impact</li>
+            </ul>
+        `
+    },
+    'game-zone': {
+        title: 'Game Zone',
+        content: `
+            <p><strong>Description:</strong> Fun Gaming Challenge</p>
+            <p><strong>Team Size:</strong> 3 members per team</p>
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Includes GK Riddles and Surprise fun tasks.</li>
+                <li>Rules will be explained on the spot.</li>
+                <li>Fair play is mandatory.</li>
+            </ul>
+            <h3>🔎 Judging Criteria</h3>
+            <ul>
+                <li>Completion Time</li>
+                <li>Accuracy</li>
+                <li>Enthusiasm &amp; Participation</li>
+            </ul>
+        `
+    },
+    'rhythm-riddle': {
+        title: 'Rhythm and Riddle',
+        content: `
+            <p><strong>Description:</strong> Fun &amp; Entertainment Round</p>
+            <p><strong>Team Size:</strong> 3 members per team</p>
+            <h3>📌 Instructions</h3>
+            <ul>
+                <li>Two rounds will be held, participants are shortlisted from the First Round based on their performance and according to the judging criteria.</li>
+                <li>Combination of Music guessing and Active Listening.</li>
+                <li>Songs may include Tamil &amp; instrumental themes.</li>
+                <li>No phone usage allowed.</li>
+            </ul>
+            <h3>🔎 Judging Criteria</h3>
+            <ul>
+                <li>Speed</li>
+                <li>Accuracy</li>
+                <li>Team spirit</li>
+            </ul>
+        `
+    },
+    'ipl-auction': {
+        title: 'IPL Auction',
+        content: `
+            <p><strong>Description:</strong> Build your dream team with smart bidding strategies within a virtual budget.</p>
+            <p><strong>Team Size:</strong> Maximum 3 members per team</p>
+            <h3>📌 Rules</h3>
+            <ul>
+                <li><strong>Budget:</strong> Virtual purse of ₹120 crore. Teams must purchase players only through the auction using the given budget.</li>
+                <li><strong>Player Pool:</strong> Batsmen (4 players), Bowlers (3 players), All-rounders (3 players), Wicket Keeper (1 player).</li>
+                <li><strong>Main Rule:</strong> Each team MUST include 4 overseas players. Failure to do so leads to disqualification.</li>
+                <li><strong>Time Rules:</strong> Each bid round is 25–30 seconds. If no bid is placed within 10 seconds, the player is sold.</li>
+                <li><strong>Disqualification:</strong> Exceeding budget, violating squad rules, unsportsmanlike behavior.</li>
+            </ul>
+            <h3>🔎 Winning Criteria</h3>
+            <ul>
+                <li>Highest squad value/credit</li>
+                <li>Effective budget utilization</li>
+                <li>Overall team strategy</li>
+                <li>Post-auction 2-minute justification explaining team selection and strategy.</li>
+            </ul>
+        `
+    }
+};
+
+const modalOverlay = document.getElementById('event-modal');
+const modalTitle = document.getElementById('modal-title');
+const modalBody = document.getElementById('modal-body');
+const closeModal = document.querySelector('.close-modal');
+const modalRegisterBtn = document.getElementById('modal-register-btn');
+
+document.querySelectorAll('.event-card').forEach(card => {
+    card.addEventListener('click', () => {
+        const eventId = card.getAttribute('data-event');
+        if (eventData[eventId]) {
+            modalTitle.textContent = eventData[eventId].title;
+            modalBody.innerHTML = eventData[eventId].content;
+            modalOverlay.classList.add('active');
+
+            // Link the register button in the modal to close modal and scroll to register section
+            modalRegisterBtn.onclick = () => {
+                modalOverlay.classList.remove('active');
+            };
+        }
+    });
+});
+
+closeModal.addEventListener('click', () => {
+    modalOverlay.classList.remove('active');
+});
+
+// Close modal when clicking outside of it
+modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) {
+        modalOverlay.classList.remove('active');
+    }
+});
